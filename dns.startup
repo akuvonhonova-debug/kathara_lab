@@ -1,0 +1,22 @@
+#!/bin/sh
+ip link set eth0 up
+ip addr replace 10.31.10.53/24 dev eth0
+ip route replace default via 10.31.10.1
+
+# Technitium DNS Server (ENTRYPOINT cleared in image, start manually)
+dotnet /opt/technitium/dns/DnsServerApp.dll /etc/dns >/tmp/dns-server.log 2>&1 &
+
+# Seed the kathara.lab zone after the server starts (config lives in the container)
+TOKEN=""
+for i in $(seq 1 30); do
+    TOKEN=$(curl -s --max-time 3 "http://127.0.0.1:5380/api/user/login?user=admin&pass=admin" | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')
+    [ -n "$TOKEN" ] && break
+    sleep 1
+done
+
+[ -n "$TOKEN" ] || exit 0
+
+curl -s "http://127.0.0.1:5380/api/zones/create?token=$TOKEN&zone=kathara.lab&type=Primary" >/dev/null
+for R in webserver:10.31.10.2 dns:10.31.10.53 kali:10.31.10.3 gw:10.31.10.1; do
+    curl -s "http://127.0.0.1:5380/api/zones/records/add?token=$TOKEN&domain=${R%%:*}.kathara.lab&zone=kathara.lab&type=A&ttl=3600&ipAddress=${R##*:}" >/dev/null
+done

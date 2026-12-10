@@ -1,0 +1,19 @@
+FROM kathara/base
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+        freeradius \
+        freeradius-utils \
+        isc-dhcp-client \
+        wpasupplicant \
+        iproute2 \
+        iputils-ping \
+        iputils-tracepath \
+        tcpdump \
+        dnsutils \
+        curl \
+        ca-certificates \
+        nano && \
+    rm -rf /var/lib/apt/lists/*

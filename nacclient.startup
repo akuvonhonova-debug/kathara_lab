@@ -1,0 +1,40 @@
+#!/bin/bash
+set -e
+
+ip link set eth0 up
+ip -4 addr flush dev eth0
+
+mkdir -p /run/wpa_supplicant
+
+# Wait until the RADIUS CNSA2 CA is available in the shared folder
+for i in $(seq 1 60); do
+    [ -f /shared/radius-cnsa2-ca.crt ] && break
+    sleep 1
+done
+
+cat > /etc/cnsa2-openssl.cnf <<'EOF'
+openssl_conf = openssl_init
+
+[openssl_init]
+ssl_conf = ssl_configuration
+
+[ssl_configuration]
+system_default = tls_configuration
+
+[tls_configuration]
+MinProtocol = TLSv1.3
+MaxProtocol = TLSv1.3
+Groups = MLKEM1024
+SignatureAlgorithms = mldsa87
+Ciphersuites = TLS_AES_256_GCM_SHA384
+EOF
+
+pkill -x wpa_supplicant 2>/dev/null || true
+
+OPENSSL_CONF=/etc/cnsa2-openssl.cnf \
+    wpa_supplicant -B -i eth0 -D wired \
+    -c /shared/wpa_supplicant-cnsa2.conf \
+    -f /tmp/wpa-cnsa2.log
+
+nohup /bin/bash /shared/nac-client-dhcp.sh \
+    >/tmp/nac-client-dhcp.log 2>&1 &

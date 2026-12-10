@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ruxshikkk | Uzbek Restaurant</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; scroll-behavior: smooth; }
+        body { font-family: Georgia, serif; background-color: #f8f1e7; color: #45352b; }
+        header { background-color: #fffaf2; padding: 20px 8%; display: flex; justify-content: space-between; align-items: center; }
+        header h2 { color: #8b4c32; font-size: 28px; }
+        nav a { text-decoration: none; color: #45352b; margin-left: 20px; font-size: 16px; }
+        nav a:hover { color: #b36a43; }
+        .hero {
+            min-height: 480px;
+            background: linear-gradient(rgba(40,25,15,.55), rgba(40,25,15,.55)), url("https://images.unsplash.com/photo-1547592180-85f173990554?w=1600");
+            background-size: cover; background-position: center;
+            display: flex; justify-content: center; align-items: center;
+            text-align: center; color: white; padding: 30px;
+        }
+        .hero h1 { font-size: 55px; margin-bottom: 15px; }
+        .hero p { font-size: 20px; margin-bottom: 25px; }
+        .btn { display: inline-block; background-color: #a45d3b; color: white; padding: 13px 28px; text-decoration: none; border-radius: 5px; }
+        .btn:hover { background-color: #78432e; }
+        section { padding: 65px 8%; text-align: center; }
+        section h2 { font-size: 34px; color: #8b4c32; margin-bottom: 20px; }
+        section p { line-height: 1.7; }
+        .about { max-width: 850px; margin: auto; }
+        .menu-items { display: flex; justify-content: center; flex-wrap: wrap; gap: 25px; margin-top: 35px; }
+        .menu-card { background-color: #fffaf2; width: 250px; padding: 25px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+        .food { font-size: 55px; margin-bottom: 15px; }
+        .menu-card h3 { margin-bottom: 10px; color: #75432f; }
+        .price { color: #a45d3b; font-weight: bold; margin-top: 12px; }
+        .offers { background-color: #ead8c3; }
+        .offer-box { background-color: #fffaf2; max-width: 600px; margin: 25px auto 0; padding: 30px; border-radius: 12px; }
+        .reservation form { max-width: 500px; margin: 25px auto 0; display: flex; flex-direction: column; gap: 15px; }
+        input, select, textarea { padding: 13px; border: 1px solid #d5bba5; border-radius: 5px; font-size: 15px; font-family: Arial, sans-serif; width: 100%; }
+        button { background-color: #a45d3b; color: white; padding: 14px; border: none; border-radius: 5px; font-size: 16px; cursor: pointer; }
+        button:hover { background-color: #78432e; }
+        .contact { background-color: #fffaf2; }
+        .contact p { margin: 10px 0; }
+        footer { background-color: #45352b; color: white; text-align: center; padding: 22px; }
+        @media (max-width: 768px) {
+            header { flex-direction: column; gap: 15px; }
+            nav { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; }
+            nav a { margin: 0; font-size: 14px; }
+            .hero h1 { font-size: 38px; }
+            .hero p { font-size: 17px; }
+            section { padding: 45px 5%; }
+            section h2 { font-size: 28px; }
+            .menu-card { width: 100%; max-width: 320px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h2>Ruxshikkk 🍂</h2>
+        <nav>
+            <a href="#home">Home</a><a href="#about">About</a><a href="#menu">Menu</a>
+            <a href="#offers">Offers</a><a href="#contact">Contact</a>
+        </nav>
+    </header>
+
+    <section class="hero" id="home">
+        <div>
+            <h1>Welcome to Ruxshikkk</h1>
+            <p>Authentic Uzbek Taste, Made with Love</p>
+            <a href="#menu" class="btn">Explore Our Menu</a>
+        </div>
+    </section>
+
+    <section id="about">
+        <div class="about">
+            <h2>About Our Restaurant</h2>
+            <p>Welcome to Ruxshikkk, where traditional Uzbek cuisine meets warm hospitality.
+            We prepare delicious meals using fresh ingredients and traditional recipes.
+            Our goal is to make every guest feel at home. Come and enjoy the real taste of Uzbekistan!</p>
+        </div>
+    </section>
+
+    <section id="menu">
+        <h2>Our Popular Menu</h2>
+        <p>Discover the traditional flavors of Uzbekistan.</p>
+        <div class="menu-items">
+            <div class="menu-card"><div class="food">🍚</div><h3>Uzbek Plov</h3>
+                <p>Traditional rice with meat, carrots and spices.</p><p class="price">65,000 UZS</p></div>
+            <div class="menu-card"><div class="food">🥟</div><h3>Homemade Manti</h3>
+                <p>Steamed dumplings filled with juicy meat.</p><p class="price">45,000 UZS</p></div>
+            <div class="menu-card"><div class="food">🍜</div><h3>Lagman</h3>
+                <p>Hand-pulled noodles with meat and vegetables.</p><p class="price">55,000 UZS</p></div>
+        </div>
+    </section>
+
+    <section class="offers" id="offers">
+        <h2>Special Offers</h2>
+        <div class="offer-box">
+            <h3>Family Dinner Special ❤️</h3>
+            <p>Bring your family and enjoy our special traditional Uzbek dinner!</p>
+            <p class="price">10% OFF for family orders</p>
+        </div>
+    </section>
+
+    <section class="reservation" id="reservation">
+        <h2>Book a Table</h2>
+        <p>Reserve your table and enjoy a wonderful meal with us.</p>
+        <form action="#" method="post">
+            <input type="text" placeholder="Your Full Name" required>
+            <input type="email" placeholder="Your Email" required>
+            <input type="tel" placeholder="Your Phone Number" required>
+            <input type="date" required>
+            <select required>
+                <option value="">Number of Guests</option>
+                <option>1 Person</option><option>2 People</option><option>3 People</option>
+                <option>4 People</option><option>5+ People</option>
+            </select>
+            <textarea placeholder="Additional Requests"></textarea>
+            <button type="submit">Reserve Now</button>
+        </form>
+    </section>
+
+    <section class="contact" id="contact">
+        <h2>Contact Us</h2>
+        <p>📍 Location: Tashkent, Uzbekistan</p>
+        <p>📞 Phone: +998 90 123 45 67</p>
+        <p>✉️ Email: info@ruxshikkk.uz</p>
+        <p>🕒 Working Hours: 10:00 AM - 11:00 PM</p>
+    </section>
+
+    <footer>
+        <p>© 2026 Ruxshikkk Restaurant. All Rights Reserved.</p>
+        <p>Made with ❤️ in Uzbekistan</p>
+    </footer>
+</body>
+</html>

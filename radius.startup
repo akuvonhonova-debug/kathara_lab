@@ -1,0 +1,130 @@
+#!/bin/bash
+set -e
+
+# Configure network interface
+ip link set lo up
+ip link set eth0 up
+ip addr replace 10.31.50.2/24 dev eth0
+
+CONF=/etc/freeradius/3.0
+PERSIST=/shared
+
+# Check FreeRADIUS configuration
+if [ ! -f "$CONF/clients.conf" ]; then
+    echo "ERROR: FreeRADIUS configuration missing"
+    exit 1
+fi
+
+# Configure RADIUS client
+if ! grep -q 'client kathara_ovs_nac {' "$CONF/clients.conf"; then
+cat >> "$CONF/clients.conf" <<'EOF'
+
+client kathara_ovs_nac {
+    ipaddr = 10.31.50.1
+    secret = __REMOVED_SECRET__
+    shortname = kathara-nac
+}
+EOF
+fi
+
+# Check persistent SQL configuration
+if [ ! -f "$PERSIST/sql-module.conf" ]; then
+    echo "ERROR: SQL configuration missing"
+    exit 1
+fi
+
+# Restore SQL configuration
+cp "$PERSIST/sql-module.conf" "$CONF/mods-available/sql"
+
+# Set SQL configuration permissions
+chown root:freerad "$CONF/mods-available/sql"
+chmod 640 "$CONF/mods-available/sql"
+
+# Enable SQL module
+ln -sfn ../mods-available/sql "$CONF/mods-enabled/sql"
+
+# Disable local file-based credential retrieval
+for SITE in default inner-tunnel; do
+    sed -i -E \
+        's/^([[:space:]]*)files[[:space:]]*$/\1# files/' \
+        "$CONF/sites-enabled/$SITE"
+done
+
+# Remove previously configured local student credentials
+sed -i '/^nacstudent Cleartext-Password/d' \
+    "$CONF/mods-config/files/authorize"
+
+# ============================================================
+# CNSA 2.0: ML-DSA-87 certificates and TLS 1.3 / ML-KEM-1024
+# ============================================================
+PQ=/shared/cnsa2
+CERTS=$CONF/certs/cnsa2
+
+if [ ! -f "$PQ/server.crt" ]; then
+    mkdir -p "$PQ"
+    cd "$PQ"
+
+    openssl genpkey -algorithm ML-DSA-87 -out ca.key
+    openssl req -new -x509 -key ca.key -out ca.crt -days 365 \
+        -subj "/CN=Kathara CNSA2 CA" \
+        -addext "basicConstraints=critical,CA:TRUE" \
+        -addext "keyUsage=critical,keyCertSign,cRLSign"
+
+    openssl genpkey -algorithm ML-DSA-87 -out server.key
+    openssl req -new -key server.key -out server.csr -subj "/CN=radius.kathara.lab"
+
+    cat > server.ext <<'EOF'
+basicConstraints=critical,CA:FALSE
+keyUsage=critical,digitalSignature
+extendedKeyUsage=serverAuth
+subjectAltName=DNS:radius.kathara.lab,IP:10.31.50.2
+EOF
+
+    openssl x509 -req -in server.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
+        -out server.crt -days 365 -extfile server.ext
+
+    chmod 600 ca.key server.key
+fi
+
+mkdir -p "$CERTS"
+cp "$PQ/ca.crt" "$PQ/server.crt" "$PQ/server.key" "$CERTS/"
+chown root:freerad "$CERTS/server.key"
+chmod 640 "$CERTS/server.key"
+chmod 644 "$CERTS/ca.crt" "$CERTS/server.crt"
+cp "$PQ/ca.crt" /shared/radius-cnsa2-ca.crt
+
+cat > /etc/freeradius/cnsa2-openssl.cnf <<'EOF'
+openssl_conf = openssl_init
+
+[openssl_init]
+ssl_conf = ssl_configuration
+
+[ssl_configuration]
+system_default = tls_configuration
+
+[tls_configuration]
+MinProtocol = TLSv1.3
+MaxProtocol = TLSv1.3
+Groups = MLKEM1024
+SignatureAlgorithms = mldsa87
+Ciphersuites = TLS_AES_256_GCM_SHA384
+EOF
+
+EAP=$CONF/mods-available/eap
+cp -a "$EAP" "$EAP.backup"
+sed -i '0,/^[[:space:]]*default_eap_type = md5$/s//\tdefault_eap_type = ttls/' "$EAP"
+sed -i 's|^[[:space:]]*private_key_password = whatever|#\t\tprivate_key_password = whatever|' "$EAP"
+sed -i 's|private_key_file = /etc/ssl/private/ssl-cert-snakeoil.key|private_key_file = ${certdir}/cnsa2/server.key|' "$EAP"
+sed -i 's|certificate_file = /etc/ssl/certs/ssl-cert-snakeoil.pem|certificate_file = ${certdir}/cnsa2/server.crt|' "$EAP"
+sed -i 's|ca_file = /etc/ssl/certs/ca-certificates.crt|ca_file = ${certdir}/cnsa2/ca.crt|' "$EAP"
+sed -i 's|^[[:space:]]*tls_min_version = "1.2"|\t\ttls_min_version = "1.3"|' "$EAP"
+sed -i 's|^[[:space:]]*tls_max_version = "1.2"|\t\ttls_max_version = "1.3"|' "$EAP"
+awk 'NR==523{print; print "\t\tfragment_size = 1024"; next} {print}' "$EAP" > /tmp/eap.new && cat /tmp/eap.new > "$EAP" && rm /tmp/eap.new
+sed -i '0,/^[[:space:]]*use_tunneled_reply = no$/s//\t\tuse_tunneled_reply = yes/' "$EAP"
+
+# Validate FreeRADIUS configuration
+freeradius -XC
+
+# Start FreeRADIUS with post-quantum OpenSSL constraints
+OPENSSL_CONF=/etc/freeradius/cnsa2-openssl.cnf \
+    freeradius -X >/tmp/radius-cnsa2-debug.log 2>&1 &

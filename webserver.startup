@@ -1,0 +1,12 @@
+#!/bin/sh
+ip link set lo up
+ip link set eth0 up
+ip addr replace 10.31.10.2/24 dev eth0 # you have to put your IP addresses
+ip route replace default via 10.31.10.1 # you have to put your IP addresses
+
+# Configure DNS
+echo "nameserver 8.8.8.8" > /etc/resolv.conf
+echo "nameserver 1.1.1.1" >> /etc/resolv.conf
+echo "nameserver 10.31.10.53" > /etc/resolv.conf
+
+nginx

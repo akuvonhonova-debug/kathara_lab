@@ -1,0 +1,44 @@
+
+# Python virtual environments
+.venv/
+venv/
+__pycache__/s
+*.pyc
+
+# Environment variables and secrets
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Backup files
+*.bak
+
+# Large archives
+*.7z
+
+# System files
+.DS_Store
+Thumbs.db
+
+# Private keys
+*.key
+*.pem
+*.p12
+*.pfx
+
+# VPN and authentication credentials
+shared/wireguard-client.conf
+shared/wpa_supplicant-*.conf
+
+# Environment files
+.env
+.env.*
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
