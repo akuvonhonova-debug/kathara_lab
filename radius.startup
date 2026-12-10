@@ -8,6 +8,31 @@ ip addr replace 10.31.50.2/24 dev eth0
 
 CONF=/etc/freeradius/3.0
 PERSIST=/shared
+SECRETS=$PERSIST/secrets
+
+# Local secrets are mounted read-only into the lab from shared/secrets/.
+RADIUS_SECRET_FILE=$SECRETS/radius.secret
+SQL_SECRET_FILE=$SECRETS/sql.secret
+
+for secret_file in "$RADIUS_SECRET_FILE" "$SQL_SECRET_FILE"; do
+    if [ ! -r "$secret_file" ]; then
+        echo "ERROR: missing secret file: $secret_file" >&2
+        exit 1
+    fi
+done
+
+RADIUS_SECRET=$(tr -d '\r\n' < "$RADIUS_SECRET_FILE")
+SQL_PASSWORD=$(tr -d '\r\n' < "$SQL_SECRET_FILE")
+
+if ! [[ "$RADIUS_SECRET" =~ ^[A-Za-z0-9._-]{8,253}$ ]]; then
+    echo "ERROR: invalid RADIUS secret (allowed: A-Z a-z 0-9 . _ -, length 8-253)" >&2
+    exit 1
+fi
+
+if [ -z "$SQL_PASSWORD" ]; then
+    echo "ERROR: SQL password is empty" >&2
+    exit 1
+fi
 
 # Check FreeRADIUS configuration
 if [ ! -f "$CONF/clients.conf" ]; then
@@ -15,26 +40,44 @@ if [ ! -f "$CONF/clients.conf" ]; then
     exit 1
 fi
 
-# Configure RADIUS client
-if ! grep -q 'client kathara_ovs_nac {' "$CONF/clients.conf"; then
-cat >> "$CONF/clients.conf" <<'EOF'
+# Configure RADIUS client with the shared secret from the local secret file.
+CLIENTS_CONF="$CONF/clients.conf"
+if grep -q '^client kathara_ovs_nac {' "$CLIENTS_CONF"; then
+    awk '
+        /^client kathara_ovs_nac \{/ { skip = 1; next }
+        skip && /^\}/ { skip = 0; next }
+        !skip { print }
+    ' "$CLIENTS_CONF" > "$CLIENTS_CONF.tmp"
+    mv "$CLIENTS_CONF.tmp" "$CLIENTS_CONF"
+fi
+
+cat >> "$CLIENTS_CONF" <<EOF
 
 client kathara_ovs_nac {
     ipaddr = 10.31.50.1
-    secret = __REMOVED_SECRET__
+    secret = $RADIUS_SECRET
     shortname = kathara-nac
 }
 EOF
-fi
+
+chown root:freerad "$CLIENTS_CONF"
+chmod 640 "$CLIENTS_CONF"
 
 # Check persistent SQL configuration
-if [ ! -f "$PERSIST/sql-module.conf" ]; then
+SQL_TEMPLATE="$PERSIST/sql-module.conf"
+if [ ! -f "$SQL_TEMPLATE" ]; then
     echo "ERROR: SQL configuration missing"
     exit 1
 fi
 
-# Restore SQL configuration
-cp "$PERSIST/sql-module.conf" "$CONF/mods-available/sql"
+if ! grep -q '__SQL_PASSWORD__' "$SQL_TEMPLATE"; then
+    echo "ERROR: SQL template must contain __SQL_PASSWORD__ placeholder" >&2
+    exit 1
+fi
+
+# Restore SQL configuration, substituting the password from the secret file.
+SQL_ESCAPED=$(printf '%s' "$SQL_PASSWORD" | sed -e 's/[\\&|]/\\&/g')
+sed "s|__SQL_PASSWORD__|$SQL_ESCAPED|g" "$SQL_TEMPLATE" > "$CONF/mods-available/sql"
 
 # Set SQL configuration permissions
 chown root:freerad "$CONF/mods-available/sql"

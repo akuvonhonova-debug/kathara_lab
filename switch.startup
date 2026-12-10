@@ -74,16 +74,33 @@ ovs-ofctl -O OpenFlow13 add-flow s1 \
     'priority=0,actions=NORMAL'
 
 # Ensure shared configuration exists before starting services.
-for file in /shared/hostapd-nac.conf /shared/nac-gate.sh; do
+SECRET_FILE=/shared/secrets/radius.secret
+HOSTAPD_TEMPLATE=/shared/hostapd-nac.conf
+HOSTAPD_CONF=/run/hostapd-nac.conf
+
+for file in "$HOSTAPD_TEMPLATE" /shared/nac-gate.sh "$SECRET_FILE"; do
     if [ ! -f "$file" ]; then
         echo "ERROR: required configuration not found: $file" >&2
         exit 1
     fi
 done
 
+RADIUS_SECRET=$(tr -d '\r\n' < "$SECRET_FILE")
+if ! [[ "$RADIUS_SECRET" =~ ^[A-Za-z0-9._-]{8,253}$ ]]; then
+    echo "ERROR: invalid RADIUS secret in $SECRET_FILE" >&2
+    exit 1
+fi
+
+if ! grep -q '__RADIUS_SECRET__' "$HOSTAPD_TEMPLATE"; then
+    echo "ERROR: $HOSTAPD_TEMPLATE must contain __RADIUS_SECRET__ placeholder" >&2
+    exit 1
+fi
+
 mkdir -p /run/hostapd
 if ! pgrep -x hostapd >/dev/null 2>&1; then
-    hostapd -B /shared/hostapd-nac.conf
+    (umask 077; sed "s|__RADIUS_SECRET__|$RADIUS_SECRET|g" "$HOSTAPD_TEMPLATE" > "$HOSTAPD_CONF")
+    chmod 600 "$HOSTAPD_CONF"
+    hostapd -B "$HOSTAPD_CONF"
 fi
 
 # Avoid duplicate gate processes when startup is re-executed.

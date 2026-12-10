@@ -1,51 +1,35 @@
-
-# Python virtual environments
-.venv/
-venv/
-__pycache__/s
-*.pyc
-
-# Environment variables and secrets
-.env
-.env.*
-*.key
-*.pem
-*.p12
-*.pfx
-
-# Backup files
-*.bak
-
-# Large archives
-*.7z
-
-# System files
-.DS_Store
-Thumbs.db
-
-# Private keys
-*.key
-*.pem
-*.p12
-*.pfx
-
-# VPN and authentication credentials
-shared/wireguard-client.conf
-shared/wpa_supplicant-*.conf
-
-# Environment files
-.env
-.env.*
-
 # Python
 .venv/
 venv/
 __pycache__/
 *.pyc
 
+# Local secrets (never commit)
+shared/secrets/
+.env
+.env.*
 
+# Private keys and certificates with private material
+*.key
+*.pem
+*.p12
+*.pfx
 
+# Local WireGuard credentials (template: shared/wireguard-client.conf.example)
 shared/wireguard-client.conf
-shared/wpa_supplicant-*.conf
-shared/sql-module.conf
-shared/hostapd-nac.conf
+
+# Local-only SQL module copy (superseded by shared/sql-module.conf)
+/sql
+
+# Backups and archives
+*.bak
+*.prev
+*.7z
+
+# Unrelated local files
+Modelfile
+ruxshikkk_restaurant.html
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,8 @@
+[Interface]
+PrivateKey = __WIREGUARD_PRIVATE_KEY__
+Address = 172.30.0.31/32
+
+[Peer]
+PublicKey = __WIREGUARD_PEER_PUBLIC_KEY__
+AllowedIPs = 172.30.0.0/24, 10.1.0.0/16, 10.2.0.0/16, 10.3.0.0/16, 10.4.0.0/16
+Endpoint = __WIREGUARD_ENDPOINT__:51820

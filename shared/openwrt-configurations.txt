@@ -263,7 +263,7 @@ uci commit firewall
 
 echo "Configuring WireGuard VPN..."
 
-WG_CONF="/shared/wireguard-client.conf"
+WG_CONF="/shared/secrets/wireguard-client.conf"
 
 if [ ! -r "$WG_CONF" ]; then
     echo "ERROR: Missing WireGuard configuration: $WG_CONF"

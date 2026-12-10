@@ -31,9 +31,35 @@ EOF
 
 pkill -x wpa_supplicant 2>/dev/null || true
 
+SECRET_FILE=/shared/secrets/radius-user.secret
+SUPPLICANT_TEMPLATE=/shared/wpa_supplicant-cnsa2.conf
+SUPPLICANT_CONF=/run/wpa_supplicant-cnsa2.conf
+
+for file in "$SECRET_FILE" "$SUPPLICANT_TEMPLATE"; do
+    if [ ! -r "$file" ]; then
+        echo "ERROR: required file not found: $file" >&2
+        exit 1
+    fi
+done
+
+RADIUS_USER_PASSWORD=$(tr -d '\r\n' < "$SECRET_FILE")
+if ! printf '%s' "$RADIUS_USER_PASSWORD" | grep -qE '^[A-Za-z0-9@._=-]{8,128}$'; then
+    echo "ERROR: invalid 802.1X user password in $SECRET_FILE" >&2
+    exit 1
+fi
+
+if ! grep -q '__RADIUS_USER_PASSWORD__' "$SUPPLICANT_TEMPLATE"; then
+    echo "ERROR: $SUPPLICANT_TEMPLATE must contain __RADIUS_USER_PASSWORD__ placeholder" >&2
+    exit 1
+fi
+
+PASSWORD_ESCAPED=$(printf '%s' "$RADIUS_USER_PASSWORD" | sed -e 's/[\\&|]/\\&/g')
+(umask 077; sed "s|__RADIUS_USER_PASSWORD__|$PASSWORD_ESCAPED|g" \
+    "$SUPPLICANT_TEMPLATE" > "$SUPPLICANT_CONF")
+
 OPENSSL_CONF=/etc/cnsa2-openssl.cnf \
     wpa_supplicant -B -i eth0 -D wired \
-    -c /shared/wpa_supplicant-cnsa2.conf \
+    -c "$SUPPLICANT_CONF" \
     -f /tmp/wpa-cnsa2.log
 
 nohup /bin/bash /shared/nac-client-dhcp.sh \
