@@ -42,3 +42,10 @@ shared/wpa_supplicant-*.conf
 venv/
 __pycache__/
 *.pyc
+
+
+
+shared/wireguard-client.conf
+shared/wpa_supplicant-*.conf
+shared/sql-module.conf
+shared/hostapd-nac.conf
