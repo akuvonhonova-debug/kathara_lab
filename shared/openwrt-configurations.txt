@@ -25,6 +25,12 @@ sleep 1
 echo "nameserver 8.8.8.8" > /etc/resolv.conf
 echo "nameserver 1.1.1.1" >> /etc/resolv.conf
 
+# procd jails are unavailable in the Kathara container; without this,
+# sysntpd restarts forever with pivot_root errors.
+uci -q set system.ntp.enabled='0'
+uci commit system
+/etc/init.d/sysntpd stop 2>/dev/null || true
+
 sleep 1
 
 
@@ -123,7 +129,7 @@ uci set dhcp.vlan40.leasetime='12h'
 uci set dhcp.vlan40.ignore='0'
 uci set dhcp.vlan40.dhcpv4='server'
 uci set dhcp.vlan40.force='1'
-uci set dhcp.vlan40.dhcp_option='6,10.34.10.53'
+uci set dhcp.vlan40.dhcp_option='6,10.31.10.53'
 uci commit dhcp
 
 

@@ -151,3 +151,23 @@ kathara lclean
   `radius` в MariaDB: эта операция требует root-доступа к СУБД.
 - Не заменяйте плейсхолдеры в отслеживаемых шаблонах на реальные значения —
   используйте только `shared/secrets/`.
+
+## Результаты проверки (10.12.2026)
+
+- Все 10 контейнеров запускаются, `shared/` монтируется во все узлы.
+- NAC: EAP-TTLS/PAP через FreeRADIUS, сертификат ML-DSA-87, TLS 1.3
+  (`TLS_AES_256_GCM_SHA384`), hostapd переводит порт в `Authorized`,
+  OVS открывает поток `priority=220` для MAC клиента.
+- VLAN 10/20/30/40: DHCP-аренда в VLAN 40, DNS `10.31.10.53`,
+  межвлановый роутинг через OpenWrt (TTL 63), HTTP 200,
+  `webserver.kathara.lab` резолвится.
+- RADIUS/SQL: записи в `radacct` и `radpostauth`, `Access-Accept` для
+  `administrator12`.
+- Suricata: inline IPS, алерты по HTTP/DNS/DHCP, потерь ядра нет.
+- Веб-интерфейсы: LuCI :8080, Technitium :5380, EveBox :5636, webtop :3000.
+- NAT/MASQUERADE работает, выход в интернет с VLAN есть.
+- WireGuard: интерфейс `wg0` поднят, но handshake не устанавливается —
+  внешний endpoint `192.168.232.252:51820` недоступен из этой сети.
+  Для проверки туннеля нужен доступный VPN-сервер UniFi.
+- `sysntpd` отключён: procd-jail не поддерживается в контейнере Kathara
+  (цикл `pivot_root`), время синхронизируется с хостом.
